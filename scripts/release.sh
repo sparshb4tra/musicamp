@@ -11,6 +11,9 @@ DMG=build/Musicamp.dmg
 STAGE=build/dmg
 lipo "$APP/Contents/MacOS/Musicamp" -verify_arch arm64 x86_64
 codesign --verify --deep --strict "$APP"
+# Never ship a build signed with someone's personal certificate.
+SIGNATURE=$(codesign -dv "$APP" 2>&1)
+grep -qx 'Signature=adhoc' <<< "$SIGNATURE" && grep -qx 'TeamIdentifier=not set' <<< "$SIGNATURE" || { echo "release build isn't signed ad hoc" >&2; exit 1; }
 
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"

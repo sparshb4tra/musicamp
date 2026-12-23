@@ -59,10 +59,22 @@ enum SkinMuseum {
         throw URLError(.resourceUnavailable)
     }
 
+    @MainActor private static var downloads: [String: Task<URL, Error>] = [:]
+
     /// Downloads into the museum folder, one subfolder per MD5 so the file keeps its real name, and returns the file.
-    /// The folder keeps the 100 most recently used skins, so trying random skins never fills the disk or the user's
-    /// own skin list.
-    static func download(_ skin: MuseumSkin) async throws -> URL {
+    /// The folder keeps the 100 most recently used skins (and any in `sparing`), so trying random skins never fills
+    /// the disk or the user's own skin list. Two requests for the same skin share one download.
+    @MainActor
+    static func download(_ skin: MuseumSkin, sparing: [URL]) async throws -> URL {
+        if let running = downloads[skin.md5] { return try await running.value }
+        let task = Task { @MainActor in try await fetch(skin, sparing: sparing) }
+        downloads[skin.md5] = task
+        defer { downloads[skin.md5] = nil }
+        return try await task.value
+    }
+
+    @MainActor
+    private static func fetch(_ skin: MuseumSkin, sparing: [URL]) async throws -> URL {
         let folder = AppModel.museumFolder.appendingPathComponent(skin.md5, isDirectory: true)
         let target = folder.appendingPathComponent(skin.filename.replacingOccurrences(of: "/", with: "-"))
         if let existing = try? Data(contentsOf: target), FileHash.md5(existing) == skin.md5 {
@@ -70,11 +82,14 @@ enum SkinMuseum {
             return target
         }
         let (tmp, response) = try await URLSession.shared.download(for: URLRequest(url: skin.download_url, timeoutInterval: 30))
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        try? FileManager.default.removeItem(at: folder)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let data = try? Data(contentsOf: tmp), FileHash.md5(data) == skin.md5 else {
+            throw URLError(.badServerResponse)
+        }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try FileManager.default.moveItem(at: tmp, to: target)
-        prune(keep: 100)
+        try data.write(to: target, options: .atomic)
+        markUsed(target)
+        prune(keep: 100, sparing: Set(sparing.map { $0.deletingLastPathComponent().standardizedFileURL }))
         return target
     }
 
@@ -89,11 +104,13 @@ enum SkinMuseum {
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.deletingLastPathComponent().path)
     }
 
-    private static func prune(keep: Int) {
+    private static func prune(keep: Int, sparing: Set<URL>) {
         let key = URLResourceKey.contentModificationDateKey
         let folders = (try? FileManager.default.contentsOfDirectory(at: AppModel.museumFolder, includingPropertiesForKeys: [key])) ?? []
         let dated = folders.map { ($0, (try? $0.resourceValues(forKeys: [key]).contentModificationDate) ?? .distantPast) }
-        for (folder, _) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(keep) { try? FileManager.default.removeItem(at: folder) }
+        for (folder, _) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(keep) where !sparing.contains(folder.standardizedFileURL) {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 }
 
@@ -114,6 +131,7 @@ final class SkinCatalog {
     private var thumbnails: [String: NSImage] = [:]
     private var fetchingThumbnails: Set<String> = []
     private var localHashes: [String: (Date, String)] = [:]
+    private var lastRefresh: Date = .distantPast
 
     private static var cacheFolder: URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Bundle.main.bundleIdentifier ?? "Musicamp", isDirectory: true)
@@ -130,10 +148,12 @@ final class SkinCatalog {
         }
     }
 
-    /// Refreshes the top list and the museum's size once a day.
+    /// Refreshes the top list and the museum's size once a day, retrying at most once a minute while offline.
     func refreshIfStale() {
         let age = (try? Self.topFile.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate).map { -$0.timeIntervalSinceNow } ?? .infinity
         guard top.isEmpty || total == 0 || age > 86_400 else { prefetchThumbnails(); return }
+        guard -lastRefresh.timeIntervalSinceNow > 60 else { return }
+        lastRefresh = Date()
         Task { @MainActor in _ = await refresh() }
     }
 

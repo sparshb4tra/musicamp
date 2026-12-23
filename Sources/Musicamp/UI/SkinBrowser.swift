@@ -26,9 +26,12 @@ final class MuseumModel: ObservableObject {
         await loadMore(gen: generation)
     }
 
-    func loadMoreIfNeeded(_ skin: MuseumSkin) async {
+    /// The last cell coming into view loads the next page. The load runs in its own task, so scrolling the cell
+    /// away again doesn't cancel it.
+    func cellAppeared(_ skin: MuseumSkin) {
         guard skin.id == skins.last?.id, !loading, !exhausted else { return }
-        await loadMore(gen: generation)
+        let gen = generation
+        Task { await loadMore(gen: gen) }
     }
 
     private func loadMore(gen: Int) async {
@@ -42,23 +45,27 @@ final class MuseumModel: ObservableObject {
             exhausted = page.count < Self.pageSize
             let known = Set(skins.map(\.id))
             skins += page.filter { !known.contains($0.id) && (showNSFW || $0.nsfw != true) }
+        } catch is CancellationError {
+        } catch let error as URLError where error.code == .cancelled {
+            // A new search replaced this one.
         } catch {
             if gen == generation { failed = true }
         }
     }
 
-    func download(_ skin: MuseumSkin, then use: (URL) -> Void) async {
+    /// Shows a spinner on the skin while `action` downloads it.
+    func use(_ skin: MuseumSkin, _ action: (MuseumSkin) async -> Void) async {
         downloading = skin.id
-        defer { downloading = nil }
-        do { use(try await SkinMuseum.download(skin)) } catch { failed = true }
+        await action(skin)
+        if downloading == skin.id { downloading = nil }
     }
 }
 
 struct SkinBrowserView: View {
     @ObservedObject var model: MuseumModel
     let total: Int
-    let apply: (URL) -> Void
-    let keep: (URL) -> Void
+    let apply: (MuseumSkin) async -> Void
+    let keep: (MuseumSkin) async -> Void
     let random: () -> Void
     let nsfwChanged: (Bool) -> Void
 
@@ -95,15 +102,15 @@ struct SkinBrowserView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14)], spacing: 18) {
                     ForEach(model.skins) { skin in
                         SkinCell(skin: skin, downloading: model.downloading == skin.id, current: model.current == skin.md5)
-                            .onTapGesture { Task { await model.download(skin, then: apply) } }
+                            .onTapGesture { Task { await model.use(skin, apply) } }
                             .contextMenu {
-                                Button("Add to My Skins") { Task { await model.download(skin, then: keep) } }
+                                Button("Add to My Skins") { Task { await model.use(skin, keep) } }
                                 Button("Open in the Skin Museum") {
                                     let name = skin.filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? skin.filename
                                     if let url = URL(string: "https://skins.webamp.org/skin/\(skin.md5)/\(name)/") { NSWorkspace.shared.open(url) }
                                 }
                             }
-                            .task { await model.loadMoreIfNeeded(skin) }
+                            .onAppear { model.cellAppeared(skin) }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -188,8 +195,8 @@ final class SkinBrowserController {
         window.contentView = NSHostingView(rootView: SkinBrowserView(
             model: model,
             total: app.catalog.total,
-            apply: { [weak app] url in app?.applySkin(at: url) },
-            keep: { [weak app] url in app?.importSkin(at: url) },
+            apply: { [weak app] skin in await app?.loadMuseumSkin(skin) },
+            keep: { [weak app] skin in await app?.loadMuseumSkin(skin, keep: true) },
             random: { [weak app] in app?.randomSkin() },
             nsfwChanged: { [weak app] on in app?.setShowNSFWSkins(on) }
         ))

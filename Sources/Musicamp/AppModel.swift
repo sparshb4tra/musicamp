@@ -77,7 +77,10 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             NSApp.terminate(nil)
             return
         }
-        if let path = settings.skinPath, let s = try? Skin.load(url: URL(fileURLWithPath: path), fallback: baseSkin) { skin = s } else { skin = baseSkin }
+        skin = baseSkin
+        if let path = settings.skinPath {
+            if let s = try? Skin.load(url: URL(fileURLWithPath: path), fallback: baseSkin) { skin = s } else { settings.skinPath = nil } // Deleted or unreadable.
+        }
 
         if Self.rendering, let i = CommandLine.arguments.firstIndex(of: "--render"), CommandLine.arguments.count > i + 2 {
             renderSnapshots(skinPath: CommandLine.arguments[i + 1], outDir: CommandLine.arguments[i + 2])
@@ -654,22 +657,34 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Bumped by every skin change the user asks for, so a slower download can't replace a later choice.
     private var skinRequest = 0
 
-    /// Copies a skin into My Skins and applies it. An identical copy already there is reused; a different skin with
-    /// the same file name gets a numbered name.
-    func importSkin(at url: URL) {
-        var target = url
-        if url.deletingLastPathComponent().standardizedFileURL != Self.skinsFolder.standardizedFileURL {
-            let stem = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension, hash = catalog.md5(ofLocal: url)
-            for n in 1... {
-                let candidate = Self.skinsFolder.appendingPathComponent(n == 1 ? url.lastPathComponent : "\(stem) \(n).\(ext)")
-                if !FileManager.default.fileExists(atPath: candidate.path) {
-                    if (try? FileManager.default.copyItem(at: url, to: candidate)) != nil { target = candidate }
-                    break
-                }
-                if hash != nil, catalog.md5(ofLocal: candidate) == hash { target = candidate; break }
-            }
+    /// Copies a skin into My Skins and applies it. If the copy fails, the skin is applied from where it is and the
+    /// result is false.
+    @discardableResult
+    func importSkin(at url: URL) -> Bool {
+        do {
+            applySkin(at: try copyToMySkins(url))
+            return true
+        } catch {
+            applySkin(at: url)
+            flash("Couldn't copy it to My Skins", seconds: 3)
+            return false
         }
-        applySkin(at: target)
+    }
+
+    /// The skin's copy in My Skins: an identical file already there, or a new copy, numbered if the name is taken.
+    private func copyToMySkins(_ url: URL) throws -> URL {
+        guard url.deletingLastPathComponent().standardizedFileURL != Self.skinsFolder.standardizedFileURL else { return url }
+        let stem = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension, hash = catalog.md5(ofLocal: url)
+        var n = 1
+        while true {
+            let candidate = Self.skinsFolder.appendingPathComponent(n == 1 ? url.lastPathComponent : "\(stem) \(n).\(ext)")
+            if !FileManager.default.fileExists(atPath: candidate.path) {
+                try FileManager.default.copyItem(at: url, to: candidate)
+                return candidate
+            }
+            if hash != nil, catalog.md5(ofLocal: candidate) == hash { return candidate }
+            n += 1
+        }
     }
 
     /// nil means the base skin.
@@ -692,20 +707,32 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let browser { MainActor.assumeIsolated { browser.skinChanged(to: md5) } }
     }
 
-    func installMuseumSkin(_ s: MuseumSkin) {
+    /// Downloads a Skin Museum skin and applies it, unless the user picks another skin first. `keep` also copies it
+    /// into My Skins, which happens either way.
+    @MainActor
+    func loadMuseumSkin(_ s: MuseumSkin, keep: Bool = false) async {
         if s.md5 == SkinCatalog.baseMD5 { applySkin(at: nil); return }
         skinRequest += 1
         let request = skinRequest
         flash("Loading \(s.name)...", seconds: 15)
-        Task { @MainActor in
-            do {
-                let url = try await SkinMuseum.download(s)
-                if request == skinRequest { applySkin(at: url) }
-            } catch {
-                if request == skinRequest { flash("Couldn't download \(s.name)", seconds: 3) }
+        do {
+            var url = try await SkinMuseum.download(s, sparing: skinsInUse)
+            if keep {
+                do { url = try copyToMySkins(url) } catch {
+                    flash("Couldn't copy it to My Skins", seconds: 3)
+                    return
+                }
             }
+            guard request == skinRequest else { return }
+            applySkin(at: url)
+            if keep { flash("Added to My Skins", seconds: 2) }
+        } catch {
+            if request == skinRequest { flash("Couldn't download \(s.name)", seconds: 3) }
         }
     }
+
+    /// Museum downloads that pruning must keep: the skin on screen and the next random one.
+    private var skinsInUse: [URL] { [settings.skinPath.map { URL(fileURLWithPath: $0) }, upcomingReady?.0].compactMap { $0 } }
 
     /// The museum's MD5 for the skin on screen: its name for the base skin and museum downloads, hashed for the rest.
     var currentSkinMD5: String? {
@@ -731,8 +758,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Copies the museum skin on screen into My Skins.
     func keepCurrentSkin() {
         guard let path = settings.skinPath, SkinMuseum.isMuseumDownload(URL(fileURLWithPath: path)) else { return }
-        importSkin(at: URL(fileURLWithPath: path))
-        flash("Added to My Skins", seconds: 2)
+        if importSkin(at: URL(fileURLWithPath: path)) { flash("Added to My Skins", seconds: 2) }
     }
 
     private enum SkinChoice { case base, local(URL), museum(MuseumSkin) }
@@ -759,7 +785,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         switch choices[next] {
         case .base: applySkin(at: nil)
         case .local(let url): applySkin(at: url)
-        case .museum(let s): installMuseumSkin(s)
+        case .museum(let s): Task { @MainActor in await loadMuseumSkin(s) }
         }
     }
 
@@ -768,6 +794,8 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The next random skin, already downloaded and decoded, so Random Skin switches at once.
     private var upcomingSkin: Task<(URL, Skin)?, Never>?
     private var upcomingReady: (URL, Skin)?
+    /// The request of a Random Skin still downloading.
+    private var randomPending: Int?
 
     /// Any skin in the Skin Museum, each equally likely (NSFW-flagged ones only when the browser's NSFW box is ticked).
     func randomSkin() {
@@ -776,20 +804,24 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let (url, next) = upcomingReady {
             upcomingReady = nil
             upcomingSkin = nil
-            show(next, from: url)
-            prepareRandomSkin()
-            return
+            if FileManager.default.fileExists(atPath: url.path) {
+                show(next, from: url)
+                prepareRandomSkin()
+                return
+            }
         }
         flash("Finding a random skin...", seconds: 20)
+        randomPending = request
         let pending = upcomingSkin ?? Task { @MainActor in await self.drawRandomSkin() }
         upcomingSkin = nil
         Task { @MainActor in
             let result = await pending.value
             guard request == skinRequest else { return }
+            randomPending = nil
             if let (url, next) = result {
                 show(next, from: url)
-            } else if let url = (librarySkins + recentMuseumSkins).filter({ $0.path != settings.skinPath }).randomElement() {
-                applySkin(at: url) // Offline: one of the skins already on this Mac.
+            } else if let url = librarySkins.filter({ $0.path != settings.skinPath }).randomElement() {
+                applySkin(at: url) // Offline: one of My Skins.
             } else {
                 flash("Couldn't reach the Skin Museum", seconds: 3)
                 return
@@ -817,7 +849,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let base: Skin = baseSkin
         for _ in 0..<4 {
             guard let pick = try? await SkinMuseum.random(total: catalog.total, nsfw: settings.showNSFWSkins) else { return nil }
-            guard pick.md5 != currentSkinMD5, let url = try? await SkinMuseum.download(pick) else { continue }
+            guard pick.md5 != currentSkinMD5, let url = try? await SkinMuseum.download(pick, sparing: skinsInUse) else { continue }
             if let loaded = await Task.detached(operation: { try? Skin.load(url: url, fallback: base) }).value { return (url, loaded) }
         }
         return nil
@@ -828,6 +860,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         settings.showNSFWSkins = on
         upcomingSkin = nil // Drawn under the old setting.
         upcomingReady = nil
+        if !on, randomPending == skinRequest { randomSkin() } // The pick on its way may be NSFW: draw again.
     }
 
     func showSkinBrowser() {
@@ -874,6 +907,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func fillSkinsMenu(_ menu: NSMenu) {
+        if catalog.top.isEmpty { catalog.refreshIfStale() } // A first launch offline: try again.
         let current = currentSkinMD5
         menu.addItem(item("Random Skin", #selector(menuRandomSkin), key: "r"))
         menu.addItem(item(catalog.total > 0 ? "Browse All \(catalog.total.formatted()) Skins…" : "Browse All Skins…", #selector(menuBrowse), key: "b"))
@@ -1031,7 +1065,10 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func menuPlayPlaylist(_ sender: NSMenuItem) { music.playPlaylist(id: sender.tag) }
     @objc private func menuShowSkinsFolder() { NSWorkspace.shared.open(Self.skinsFolder) }
     @objc private func menuApplyLibrarySkin(_ sender: NSMenuItem) { applySkin(at: sender.representedObject as? URL) }
-    @objc private func menuApplyMuseumSkin(_ sender: NSMenuItem) { if let s = sender.representedObject as? MuseumSkin { installMuseumSkin(s) } }
+    @objc private func menuApplyMuseumSkin(_ sender: NSMenuItem) {
+        guard let s = sender.representedObject as? MuseumSkin else { return }
+        Task { @MainActor in await loadMuseumSkin(s) }
+    }
     @objc private func menuNextSkin() { cycleSkin(1) }
     @objc private func menuPreviousSkin() { cycleSkin(-1) }
     @objc private func menuRandomSkin() { randomSkin() }

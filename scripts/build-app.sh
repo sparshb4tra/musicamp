@@ -4,8 +4,8 @@
 #   MUSICAMP_UNIVERSAL=1          build for Apple silicon and Intel (the release does this)
 #   MUSICAMP_SIGN_IDENTITY=name   sign with that identity; "-" signs ad hoc
 #
-# Without MUSICAMP_SIGN_IDENTITY it signs with your Apple Development identity when there is one,
-# so macOS keeps the Music and audio permissions across rebuilds; otherwise ad hoc.
+# Without MUSICAMP_SIGN_IDENTITY it signs with your Apple Development or Developer ID identity when there
+# is one, so macOS keeps the Music and audio permissions across rebuilds; otherwise ad hoc.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -40,8 +40,12 @@ cp "$BIN" "$APP/Contents/MacOS/Musicamp"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$CACHE/base-2.91.wsz" "$CACHE/AppIcon.icns" "$APP/Contents/Resources/"
 
-IDENTITY="${MUSICAMP_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')}"
+# The first Apple Development or Developer ID identity, by its SHA-1 so two certificates with the same name
+# (after a renewal) can't make it ambiguous.
+FOUND=$({ security find-identity -v -p codesigning 2>/dev/null || true; } | awk '/Apple Development|Developer ID Application/ {print; exit}')
+IDENTITY="${MUSICAMP_SIGN_IDENTITY:-$(awk '{print $2}' <<< "$FOUND")}"
 IDENTITY="${IDENTITY:--}"
+NAME="${MUSICAMP_SIGN_IDENTITY:-$(awk -F'"' '{print $2}' <<< "$FOUND")}"
 codesign --force --sign "$IDENTITY" "$APP"
 codesign --verify --strict "$APP"
-echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/Musicamp"), signed $([ "$IDENTITY" = - ] && echo "ad hoc" || echo "by $IDENTITY"))"
+echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/Musicamp"), signed $([ "$IDENTITY" = - ] && echo "ad hoc" || echo "by $NAME"))"

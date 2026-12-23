@@ -17,14 +17,14 @@ One command:
 curl -fsSL https://raw.githubusercontent.com/sparshb4tra/musicamp/main/install.sh | bash
 ```
 
-It downloads the latest release, installs it to `/Applications` and opens it. Needs macOS 14.4 or
-later, on Apple silicon or Intel.
+It downloads the latest release, installs it to `/Applications` (or `~/Applications` if you can't
+write there) and opens it. Needs macOS 14.4 or later, on Apple silicon or Intel.
 
 Prefer the disk image? Download `Musicamp.dmg` from the
 [latest release](https://github.com/sparshb4tra/musicamp/releases/latest) and drag Musicamp to
 Applications. The build isn't notarized (no paid developer account), so the first time you open it
-macOS says it can't verify the app. Click Done, then open System Settings → Privacy & Security, scroll
-to "Musicamp was blocked", click **Open Anyway** and confirm. You only do this once.
+macOS says it can't verify the app. Close that message, open System Settings → Privacy & Security,
+scroll to "Musicamp was blocked", click **Open Anyway** and confirm. You only do this once.
 
 Or build it yourself (needs Xcode or its command line tools):
 
@@ -98,8 +98,8 @@ Skins you add live in `~/Library/Application Support/Musicamp/Skins`. Museum dow
 Releases are signed ad hoc, not with a Developer ID, and aren't notarized; hence the Open Anyway step.
 macOS ties the Music and audio permissions to the exact build, so it asks again after an update.
 
-`scripts/build-app.sh` signs with your Apple Development identity if you have one, so local rebuilds keep
-the permissions. `MUSICAMP_SIGN_IDENTITY` picks another identity (`-` for ad hoc). `scripts/release.sh`
+`scripts/build-app.sh` signs with your Apple Development or Developer ID identity if you have one, so local
+rebuilds keep the permissions. `MUSICAMP_SIGN_IDENTITY` picks another identity (`-` for ad hoc). `scripts/release.sh`
 builds the universal, ad hoc signed `build/Musicamp.dmg`.
 
 ## Development

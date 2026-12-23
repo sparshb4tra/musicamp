@@ -12,8 +12,12 @@ REPO="sparshb4tra/musicamp"
 TMP="$(mktemp -d)"
 MOUNT="$TMP/mount"
 cleanup() {
-  hdiutil detach -quiet "$MOUNT" 2>/dev/null || true
-  rm -rf "$TMP"
+  local status=$?
+  if [ -d "$MOUNT" ]; then
+    hdiutil detach -quiet "$MOUNT" 2>/dev/null || hdiutil detach -force -quiet "$MOUNT" 2>/dev/null || true
+  fi
+  rm -rf "$TMP" 2>/dev/null || true
+  exit "$status"
 }
 trap cleanup EXIT
 
@@ -25,7 +29,7 @@ if [ "$major" -lt 14 ] || { [ "$major" -eq 14 ] && [ "$minor" -lt 4 ]; }; then
 fi
 
 DEST_DIR=/Applications
-[ -w "$DEST_DIR" ] || { DEST_DIR="$HOME/Applications"; mkdir -p "$DEST_DIR"; }
+[ -w "$DEST_DIR" ] || DEST_DIR="$HOME/Applications"
 DEST="$DEST_DIR/Musicamp.app"
 
 echo "→ downloading the latest Musicamp release"
@@ -35,12 +39,18 @@ curl -fsSL "https://github.com/$REPO/releases/latest/download/Musicamp.dmg" -o "
 }
 
 echo "→ installing to $DEST_DIR"
-hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MOUNT" "$TMP/Musicamp.dmg"
+mkdir -p "$MOUNT"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MOUNT" "$TMP/Musicamp.dmg" < /dev/null
 [ -d "$MOUNT/Musicamp.app" ] || { echo "Musicamp.app is missing from the disk image." >&2; exit 1; }
+mkdir -p "$DEST_DIR"
+# Copy next to the old version first, so a failed copy leaves it in place.
+NEW="$DEST_DIR/.Musicamp.app.new"
+rm -rf "$NEW"
+ditto "$MOUNT/Musicamp.app" "$NEW"
+xattr -dr com.apple.quarantine "$NEW" 2>/dev/null || true
 pkill -x Musicamp 2>/dev/null && sleep 1 || true
 rm -rf "$DEST"
-ditto "$MOUNT/Musicamp.app" "$DEST"
-xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+mv "$NEW" "$DEST"
 
 echo "→ opening Musicamp"
 open "$DEST"
@@ -50,9 +60,9 @@ cat <<'DONE'
 Musicamp is installed.
 
 macOS asks two things the first time:
-  - to let Musicamp control Music: its buttons, sliders and track info need this
-  - to let it record Music's audio: the visualiser and equalizer need this.
-    Nothing is recorded or saved.
+  - to let Musicamp control Music, for its buttons, sliders and track info
+  - for audio recording, so the visualiser and equalizer can read Music's sound.
+    Musicamp saves nothing.
 
 Right-click the player for skins, sizes and Pin in Place. Cmd-R picks a random skin.
 DONE
