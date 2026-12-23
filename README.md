@@ -14,7 +14,7 @@ Site: [sparshb4tra.github.io/musicamp](https://sparshb4tra.github.io/musicamp/)
 One command:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/sparshb4tra/musicamp/main/install.sh | bash
+curl -fsSL https://sparshb4tra.github.io/musicamp/install.sh | bash
 ```
 
 It downloads the latest release, installs it to `/Applications` (or `~/Applications` if you can't

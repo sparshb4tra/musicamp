@@ -49,6 +49,7 @@
     background:var(--soft);color:var(--text);
     font:500 12px/1 ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;vertical-align:1px;
   }
+  .keys{white-space:nowrap}
   code{font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
 
   nav{
@@ -206,7 +207,7 @@
         </a>
       </div>
       <div class="cmd">
-        <code class="cmd-text">curl -fsSL https://raw.githubusercontent.com/sparshb4tra/musicamp/main/install.sh | bash</code>
+        <code class="cmd-text">curl -fsSL https://sparshb4tra.github.io/musicamp/install.sh | bash</code>
         <button type="button" class="cmd-copy">copy</button>
       </div>
       <p class="fineprint">Free and MIT licensed · macOS 14.4 or later · Apple silicon and Intel</p>
@@ -235,9 +236,9 @@
     <div class="prow">
       <div class="text">
         <h3>A random one, or any one</h3>
-        <p>Press <kbd>⌘</kbd><kbd>R</kbd> for a random skin from the whole museum. The next one is already downloaded, so it changes at once.</p>
+        <p>Press <span class="keys"><kbd>⌘</kbd><kbd>R</kbd></span> for a random skin from the whole museum. The next one is already downloaded, so it changes at once.</p>
         <ul>
-          <li>Search or scroll the whole collection with <kbd>⌘</kbd><kbd>B</kbd></li>
+          <li>Search or scroll the whole collection with <span class="keys"><kbd>⌘</kbd><kbd>B</kbd></span></li>
           <li>The Skins menu keeps My Skins, recent skins and the museum's top 100, with previews</li>
           <li>Drop any <code>.wsz</code> file on the player</li>
           <li>Skins the museum flags as NSFW stay out until you tick a box</li>
@@ -259,11 +260,11 @@
           <li>Pin in Place keeps it on top, on every desktop and over full-screen apps</li>
         </ul>
         <div class="keyline">
-          <span><kbd>⌘</kbd><kbd>R</kbd> random skin</span>
-          <span><kbd>⌘</kbd><kbd>]</kbd> next skin</span>
-          <span><kbd>⌘</kbd><kbd>=</kbd> bigger</span>
-          <span><kbd>⌘</kbd><kbd>P</kbd> pin</span>
-          <span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd> previous, play, pause, stop, next</span>
+          <span><span class="keys"><kbd>⌘</kbd><kbd>R</kbd></span> random skin</span>
+          <span><span class="keys"><kbd>⌘</kbd><kbd>]</kbd></span> next skin</span>
+          <span><span class="keys"><kbd>⌘</kbd><kbd>=</kbd></span> bigger</span>
+          <span><span class="keys"><kbd>⌘</kbd><kbd>P</kbd></span> pin</span>
+          <span><span class="keys"><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> previous, play, pause, stop, next</span>
         </div>
       </div>
       <img class="pixel shade" src="img/shade.png" width="550" height="352" loading="lazy" alt="The main window in the Neon Orange skin, above the main, equalizer and playlist windows rolled up in window shade mode">
@@ -276,7 +277,7 @@
     <h2>Install</h2>
     <p class="sub" style="margin-bottom:0">One command. It downloads the latest release into Applications and opens it.</p>
     <div class="cmd">
-      <code class="cmd-text">curl -fsSL https://raw.githubusercontent.com/sparshb4tra/musicamp/main/install.sh | bash</code>
+      <code class="cmd-text">curl -fsSL https://sparshb4tra.github.io/musicamp/install.sh | bash</code>
       <button type="button" class="cmd-copy">copy</button>
     </div>
     <ol class="steps">
@@ -299,7 +300,7 @@
         <span class="n">3</span>
         <div>
           <h3>Pick a skin</h3>
-          <p>Right-click the player and choose Skins, or press <kbd>⌘</kbd><kbd>R</kbd>.</p>
+          <p>Right-click the player and choose Skins, or press <span class="keys"><kbd>⌘</kbd><kbd>R</kbd></span>.</p>
         </div>
       </li>
     </ol>

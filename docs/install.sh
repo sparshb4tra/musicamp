@@ -1,7 +1,7 @@
 #!/bin/bash
 # Musicamp installer: downloads the latest release, installs it and opens it.
 #
-#   curl -fsSL https://raw.githubusercontent.com/sparshb4tra/musicamp/main/install.sh | bash
+#   curl -fsSL https://sparshb4tra.github.io/musicamp/install.sh | bash
 #
 # The release isn't notarized. A browser marks what it downloads as quarantined and macOS then
 # blocks the app until you allow it in System Settings; curl doesn't, and the flag is cleared
