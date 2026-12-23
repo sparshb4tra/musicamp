@@ -71,8 +71,8 @@ Musicamp taps only Music's audio. It processes it live and never saves it or sen
     right-click to keep a copy in My Skins.
   - **Next / Previous Skin** (⌘] / ⌘[) go through My Skins and the top 100, then the rest of the museum.
   - **Open Skin File…** (⌘O), or drop a `.wsz` onto any window.
-  - NSFW-flagged skins stay out of Random, All Skins, Next / Previous and the gallery until you tick
-    NSFW in the gallery.
+  - Skins the museum flags as NSFW stay out of Random, All Skins, Next / Previous and the gallery until
+    you tick NSFW in the gallery. Skins you've saved to My Skins always show.
 - **Size:** right-click → Size (1× to 3×), or ⌘= and ⌘-. It starts at 2× when that fits the screen.
 - **Pin in Place** (⌘P): the player stays above other windows, on every desktop and over full-screen
   apps, and can't be moved or hidden. **Always on Top** (⌘T) floats but stays movable.

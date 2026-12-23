@@ -51,8 +51,9 @@ final class MuseumIndex: Sendable {
         }
         guard !starts.isEmpty else { return nil }
 
-        var lineOfRank = [Int32](repeating: -1, count: ranks.max()! + 1)
-        for (line, rank) in ranks.enumerated() { lineOfRank[rank] = Int32(line) }
+        // Ranks run from 0 to the number of skins; one outside that is a malformed line and gets no rank.
+        var lineOfRank = [Int32](repeating: -1, count: starts.count)
+        for (line, rank) in ranks.enumerated() where rank < starts.count { lineOfRank[rank] = Int32(line) }
         var lines = [[Int32]](repeating: [], count: 256)
         for (line, key) in keys.enumerated() { lines[Int(key)].append(Int32(line)) }
         let order = [UInt8(ascii: "0")] + Array(UInt8(ascii: "A")...UInt8(ascii: "Z")) + [Self.other]
@@ -110,7 +111,7 @@ final class MuseumIndex: Sendable {
         guard end - start > 36, bytes[start] != UInt8(ascii: "#"), bytes[start + 32] == 9, bytes[start + 34] == 9 else { return nil }
         var i = start + 35, rank = 0
         while i < end, bytes[i] != 9 {
-            guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(bytes[i]), rank < 1 << 24 else { return nil }
+            guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(bytes[i]), rank < 1 << 31 / 10 else { return nil }
             rank = rank * 10 + Int(bytes[i] - UInt8(ascii: "0"))
             i += 1
         }

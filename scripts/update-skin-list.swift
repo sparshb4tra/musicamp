@@ -38,17 +38,21 @@ func displayName(_ filename: String) -> String {
 
 var skins: [(rank: Int, node: Node)] = []
 var seen = Set<String>()
-var total = Int.max
-var offset = 0
-while offset < total {
+var total = 0, offset = 0
+while true {
     let result = try await page(offset: offset)
     total = result.count
-    if result.nodes.isEmpty { break }
     for node in result.nodes where seen.insert(node.md5).inserted { skins.append((skins.count, node)) }
     offset += result.nodes.count
     FileHandle.standardError.write("\r\(offset) / \(total)".data(using: .utf8)!)
+    if result.nodes.count < 1000 { break } // The last page.
 }
 FileHandle.standardError.write("\n".data(using: .utf8)!)
+// The museum's count can lag a little behind what it pages through, but never ahead: fewer means a page went missing.
+guard skins.count >= total else {
+    FileHandle.standardError.write("Got \(skins.count) of the museum's \(total) skins; leaving the list as it was.\n".data(using: .utf8)!)
+    exit(1)
+}
 
 let clean = { (s: String) in s.replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ") }
 // "Ébène" files under E and "Skin 9" before "Skin 10", the same on every Mac.

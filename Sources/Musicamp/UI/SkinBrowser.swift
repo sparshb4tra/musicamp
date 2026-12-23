@@ -194,8 +194,8 @@ final class SkinBrowserController {
         window.contentView = NSHostingView(rootView: SkinBrowserView(
             model: model,
             total: app.catalog.total,
-            apply: { [weak app] skin in await app?.loadMuseumSkin(skin) },
-            keep: { [weak app] skin in await app?.loadMuseumSkin(skin, keep: true) },
+            apply: { [weak app] skin in await app?.loadMuseumSkin(skin).value },
+            keep: { [weak app] skin in await app?.loadMuseumSkin(skin, keep: true).value },
             random: { [weak app] in app?.randomSkin() },
             nsfwChanged: { [weak app] on in app?.setShowNSFWSkins(on) }
         ))

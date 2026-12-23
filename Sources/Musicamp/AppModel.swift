@@ -678,10 +678,12 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The skin's copy in My Skins: an identical file already there, or a new copy, numbered if the name is taken.
     private func copyToMySkins(_ url: URL) throws -> URL {
         guard url.deletingLastPathComponent().standardizedFileURL != Self.skinsFolder.standardizedFileURL else { return url }
-        let stem = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension, hash = catalog.md5(ofLocal: url)
+        // My Skins lists .wsz and .zip files. A few museum skins are zips named .wal, so those are saved as .wsz.
+        let ext = ["wsz", "zip"].contains(url.pathExtension.lowercased()) ? url.pathExtension : "wsz"
+        let stem = url.deletingPathExtension().lastPathComponent, hash = catalog.md5(ofLocal: url)
         var n = 1
         while true {
-            let candidate = Self.skinsFolder.appendingPathComponent(n == 1 ? url.lastPathComponent : "\(stem) \(n).\(ext)")
+            let candidate = Self.skinsFolder.appendingPathComponent(n == 1 ? "\(stem).\(ext)" : "\(stem) \(n).\(ext)")
             if !FileManager.default.fileExists(atPath: candidate.path) {
                 try FileManager.default.copyItem(at: url, to: candidate)
                 return candidate
@@ -711,33 +713,37 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let browser { MainActor.assumeIsolated { browser.skinChanged(to: md5) } }
     }
 
-    /// Downloads a Skin Museum skin and applies it, unless the user picks another skin first. `keep` also copies it
-    /// into My Skins, which happens either way.
-    @MainActor
-    func loadMuseumSkin(_ s: MuseumSkin, keep: Bool = false) async {
-        if s.md5 == SkinCatalog.baseMD5 { applySkin(at: nil); return }
+    /// Downloads a Skin Museum skin and applies it, unless the user picks another skin first. The pick counts from
+    /// this call, not from when the download starts, so picks made in a row (or key presses queued up) stay in order.
+    /// `keep` also copies it into My Skins, which happens either way.
+    @discardableResult
+    func loadMuseumSkin(_ s: MuseumSkin, keep: Bool = false) -> Task<Void, Never> {
+        if s.md5 == SkinCatalog.baseMD5 { applySkin(at: nil); return Task {} }
         skinRequest += 1
         let request = skinRequest
-        pendingMuseumSkin = (request, s.md5)
+        pendingMuseumSkin = (request, s.md5, s.nsfw == true)
         flash("Loading \(s.name)...", seconds: 15)
-        do {
-            var url = try await SkinMuseum.download(s, sparing: skinsInUse)
-            if keep {
-                do { url = try copyToMySkins(url) } catch {
-                    flash("Couldn't copy it to My Skins", seconds: 3)
-                    return
+        return Task { @MainActor in
+            do {
+                var url = try await SkinMuseum.download(s, sparing: skinsInUse)
+                if keep {
+                    do { url = try copyToMySkins(url) } catch {
+                        flash("Couldn't copy it to My Skins", seconds: 3)
+                        return
+                    }
                 }
+                guard request == skinRequest else { return }
+                applySkin(at: url)
+                if keep { flash("Added to My Skins", seconds: 2) }
+            } catch {
+                if request == skinRequest { flash("Couldn't download \(s.name)", seconds: 3) }
             }
-            guard request == skinRequest else { return }
-            applySkin(at: url)
-            if keep { flash("Added to My Skins", seconds: 2) }
-        } catch {
-            if request == skinRequest { flash("Couldn't download \(s.name)", seconds: 3) }
         }
     }
 
-    /// The museum skin the latest pick is downloading, so Next / Previous carry on from it before it shows.
-    private var pendingMuseumSkin: (request: Int, md5: String)?
+    /// The museum skin the latest pick is downloading, so Next / Previous carry on from it before it shows. If the
+    /// download fails it stays, so the next press moves past that skin instead of trying it again.
+    private var pendingMuseumSkin: (request: Int, md5: String, nsfw: Bool)?
 
     /// Museum downloads that pruning must keep: the skin on screen and the next random one.
     private var skinsInUse: [URL] { [settings.skinPath.map { URL(fileURLWithPath: $0) }, upcomingReady?.0].compactMap { $0 } }
@@ -827,7 +833,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         switch target ?? (direction > 0 ? head[0] : head[head.count - 1]) {
         case .base: applySkin(at: nil)
         case .local(let url, _): applySkin(at: url)
-        case .museum(let s): Task { @MainActor in await loadMuseumSkin(s) }
+        case .museum(let s): loadMuseumSkin(s)
         }
     }
 
@@ -902,7 +908,13 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         settings.showNSFWSkins = on
         upcomingSkin = nil // Drawn under the old setting.
         upcomingReady = nil
-        if !on, randomPending == skinRequest { randomSkin() } // The pick on its way may be NSFW: draw again.
+        guard !on else { return }
+        if randomPending == skinRequest {
+            randomSkin() // The random pick on its way may be NSFW: draw again.
+        } else if let pending = pendingMuseumSkin, pending.request == skinRequest, pending.nsfw {
+            skinRequest += 1 // A flagged skin still downloading: don't show it.
+            flash(SkinCatalog.displayName(skin.name), seconds: 2)
+        }
     }
 
     func showSkinBrowser() {
@@ -1145,11 +1157,11 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func menuApplyLibrarySkin(_ sender: NSMenuItem) { applySkin(at: sender.representedObject as? URL) }
     @objc private func menuApplyMuseumSkin(_ sender: NSMenuItem) {
         guard let s = sender.representedObject as? MuseumSkin else { return }
-        Task { @MainActor in await loadMuseumSkin(s) }
+        loadMuseumSkin(s)
     }
     @objc private func menuApplyListedSkin(_ sender: NSMenuItem) {
         guard let s = MuseumIndex.bundled?.entry(line: sender.tag).skin else { return }
-        Task { @MainActor in await loadMuseumSkin(s) }
+        loadMuseumSkin(s)
     }
     @objc private func menuNextSkin() { cycleSkin(1) }
     @objc private func menuPreviousSkin() { cycleSkin(-1) }
