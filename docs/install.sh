@@ -59,10 +59,10 @@ cat <<'DONE'
 
 Musicamp is installed.
 
-macOS asks two things the first time:
+macOS asks two things once Music is open and playing:
   - to let Musicamp control Music, for its buttons, sliders and track info
-  - for audio recording, so the visualiser and equalizer can read Music's sound.
-    Musicamp saves nothing.
+  - for audio recording, so the visualizer, equalizer and balance can use Music's sound.
+    The audio is processed live and never saved.
 
 Right-click the player for skins, sizes and Pin in Place. Cmd-R picks a random skin.
 DONE

@@ -13,6 +13,16 @@ struct MuseumSkin: Identifiable, Codable, Hashable {
     var name: String { SkinCatalog.displayName(filename) }
 }
 
+extension MuseumSkin {
+    /// A skin known only by its MD5 and file name, as in the bundled list. The museum serves every skin and
+    /// screenshot at an address made from its MD5.
+    init(md5: String, filename: String, nsfw: Bool) {
+        self.init(md5: md5, filename: filename,
+                  screenshot_url: URL(string: "https://r2.webampskins.org/screenshots/\(md5).png")!,
+                  download_url: URL(string: "https://r2.webampskins.org/skins/\(md5).wsz")!, nsfw: nsfw)
+    }
+}
+
 /// The Winamp Skin Museum's public GraphQL API: every classic skin it holds (over 100,000), in its own order.
 enum SkinMuseum {
     private static let endpoint = URL(string: "https://api.webamp.org/graphql")!
@@ -208,9 +218,11 @@ final class SkinCatalog {
         return hash
     }
 
-    /// "Winamp3_Classified_v5.5.wsz" -> "Winamp3 Classified v5.5".
+    /// "Winamp3_Classified_v5.5.wsz" -> "Winamp3 Classified v5.5". scripts/update-skin-list.swift sorts by the same name.
     static func displayName(_ filename: String) -> String {
-        let base = filename.lowercased().hasSuffix(".wsz") || filename.lowercased().hasSuffix(".zip") ? String(filename.dropLast(4)) : filename
-        return base.replacingOccurrences(of: "_", with: " ")
+        let lower = filename.lowercased()
+        let base = lower.hasSuffix(".wsz") || lower.hasSuffix(".zip") ? String(filename.dropLast(4)) : filename
+        let name = base.replacingOccurrences(of: "_", with: " ").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? filename : name
     }
 }

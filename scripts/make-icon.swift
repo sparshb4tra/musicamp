@@ -1,4 +1,4 @@
-// Draws Musicamp's app icon (a little spectrum analyser on a dark tile) into an .iconset folder.
+// Draws Musicamp's app icon (a little spectrum analyzer on a dark tile) into an .iconset folder.
 // usage: swift scripts/make-icon.swift <out.iconset>
 import AppKit
 
@@ -34,7 +34,7 @@ func render(_ px: Int) -> Data {
     ctx.setFillColor(CGColor(srgbRed: 0.01, green: 0.02, blue: 0.03, alpha: 1))
     ctx.fillPath()
 
-    // 11 bars, each made of segments coloured from green (bottom) to red (top)
+    // 11 bars, each made of segments colored from green (bottom) to red (top)
     let heights: [CGFloat] = [0.55, 0.82, 0.95, 0.74, 0.62, 0.78, 0.52, 0.64, 0.44, 0.33, 0.24]
     let inner = panel.insetBy(dx: 44 * u, dy: 44 * u)
     let gap = 12 * u

@@ -31,9 +31,9 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Sparsh Batra. MIT License.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Musicamp's Winamp buttons and sliders control the Music app and show what's playing.</string>
+	<string>Musicamp controls playback and volume in the Music app and shows what's playing. It changes your playlists or favorites only when you use ADD, REM or Favorite Song.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Musicamp runs the Music app's sound through its Winamp equalizer and visualiser. Nothing is recorded or saved.</string>
+	<string>Musicamp reads the Music app's audio for its visualizer, equalizer and balance. It processes the audio live and never saves it.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

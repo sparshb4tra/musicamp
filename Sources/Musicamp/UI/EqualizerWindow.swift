@@ -49,7 +49,7 @@ final class EqualizerWindow: WinampWindow {
     /// The shade sliders' thumbs come in three looks, for the left, middle and right of their range.
     private static func third(_ fraction: Double) -> Int { max(0, min(2, Int(fraction * 3))) }
 
-    /// The little curve above the sliders: a spline through the 10 bands, coloured by eqmain's line-colour strip.
+    /// The little curve above the sliders: a spline through the 10 bands, colored by eqmain's line-color strip.
     private func drawGraph(_ c: Canvas, values v: [Double]) {
         let origin = CGPoint(x: 86, y: 17)
         c.draw(S.eqGraphBackground, at: origin.x, origin.y)

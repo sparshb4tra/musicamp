@@ -87,10 +87,11 @@ struct EQPreset: Codable, Equatable {
         all.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
-    /// The Music app's own EQ switch, from its preferences (Music no longer exposes its EQ to scripts on macOS 26).
-    static var musicOwnEQ: String? {
+    /// Whether the Music app's own EQ is on, and its preset if it names one, from Music's preferences (Music no longer
+    /// exposes its EQ to scripts on macOS 26).
+    static var musicOwnEQ: (on: Bool, preset: String?) {
         let domain = "com.apple.Music" as CFString
-        guard CFPreferencesCopyAppValue("eqEnabled" as CFString, domain) as? Bool == true else { return nil }
-        return CFPreferencesCopyAppValue("eqName" as CFString, domain) as? String ?? "on"
+        return (CFPreferencesCopyAppValue("eqEnabled" as CFString, domain) as? Bool == true,
+                CFPreferencesCopyAppValue("eqName" as CFString, domain) as? String)
     }
 }

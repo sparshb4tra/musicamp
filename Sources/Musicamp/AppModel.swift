@@ -1,7 +1,7 @@
 import AppKit
 import QuartzCore
 
-/// Owns the skin, the Music connection, the audio engine (visualiser and equalizer) and the three Winamp windows.
+/// Owns the skin, the Music connection, the audio engine (visualizer and equalizer) and the three Winamp windows.
 final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let settings: Settings
     let music = MusicController()
@@ -108,7 +108,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         catalog.refreshIfStale()
 
         let link = main.view.displayLink(target: self, selector: #selector(tick(_:)))
-        // The visualiser moves in whole pixels at ~40 steps a second; ProMotion's 120 Hz would add cost, not motion.
+        // The visualizer moves in whole pixels at ~40 steps a second; ProMotion's 120 Hz would add cost, not motion.
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
         displayLink = link
@@ -157,8 +157,8 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         guard let main = mainWindow, let eq = equalizerWindow, let pl = playlistWindow else { return }
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let stackHeight = (main.baseSize.height + eq.baseSize.height + pl.baseSize.height) * main.zoom
-        let centred = NSPoint(x: screen.midX - 137.5 * main.zoom, y: min(screen.maxY, screen.midY + stackHeight / 2))
-        main.window.setFrameTopLeftPoint(settings.topLeft(of: main) ?? centred)
+        let centered = NSPoint(x: screen.midX - 137.5 * main.zoom, y: min(screen.maxY, screen.midY + stackHeight / 2))
+        main.window.setFrameTopLeftPoint(settings.topLeft(of: main) ?? centered)
         eq.window.setFrameTopLeftPoint(settings.topLeft(of: eq) ?? NSPoint(x: main.window.frame.minX, y: main.window.frame.minY))
         pl.window.setFrameTopLeftPoint(settings.topLeft(of: pl) ?? NSPoint(x: main.window.frame.minX, y: eq.window.frame.minY))
         main.window.orderFront(nil)
@@ -188,7 +188,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     private var wantsProcessing: Bool { (eq.enabled || settings.balance != 0) && !silentFallback }
 
-    /// Runs the audio engine while Music plays and the visualiser or the EQ needs it. It keeps running for 20 s into a
+    /// Runs the audio engine while Music plays and the visualizer or the EQ needs it. It keeps running for 20 s into a
     /// pause, so resuming never lets a moment of unequalized audio through.
     func updateEngine() {
         let s = music.state
@@ -277,7 +277,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if !warnedAboutAudio {
             warnedAboutAudio = true
-            flash("Musicamp needs audio recording permission for the EQ and visualiser - click here", seconds: 10) {
+            flash("Musicamp needs audio recording permission for the EQ and visualizer. Click here.", seconds: 10) {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!)
             }
         }
@@ -307,7 +307,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if settings.eqShade { equalizerWindow?.redraw() }
     }
 
-    /// Balance from a slider in the main window or the shaded equalizer; snaps to centre near the middle.
+    /// Balance from a slider in the main window or the shaded equalizer; snaps to center near the middle.
     func dragBalance(to value: Int, _ phase: DragPhase) {
         let b = abs(value) < 10 ? 0 : max(-100, min(100, value))
         setBalance(b)
@@ -327,12 +327,13 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Music's own EQ would stack on top of Musicamp's.
     private func warnAboutMusicEQ() {
-        guard !warnedAboutMusicEQ, let name = EQPreset.musicOwnEQ else { return }
+        let music = EQPreset.musicOwnEQ
+        guard !warnedAboutMusicEQ, music.on else { return }
         warnedAboutMusicEQ = true
-        flash("Tip: Music's own EQ (\(name)) is also on - turn it off in Music > Window > Equalizer", seconds: 8)
+        flash("Tip: Music's own EQ\(music.preset.map { " (\($0))" } ?? "") is also on. Turn it off in Music > Window > Equalizer", seconds: 8)
     }
 
-    // MARK: Visualiser
+    // MARK: Visualizer
 
     func drawVisualizer(_ c: Canvas, at o: CGPoint) {
         if visBackground?.0 !== skin, let img = makeVisBackground() { visBackground = (skin, img) }
@@ -363,7 +364,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// Colour 0 with colour-1 dots on every other pixel of every other row, as in Winamp.
+    /// Color 0 with color-1 dots on every other pixel of every other row, as in Winamp.
     private func makeVisBackground() -> CGImage? {
         guard let c = Canvas(size: CGSize(width: 76, height: 16), scale: 1, skin: skin) else { return nil }
         c.fill(CGRect(x: 0, y: 0, width: 76, height: 16), skin.visColors[0])
@@ -385,7 +386,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let f = flashText, now < flashUntil { return f }
         let s = music.state
         if !s.running { return "Musicamp - Music isn't running. Press play to start it." }
-        if s.permission == .denied { return "Musicamp isn't allowed to control Music - click here to allow it" }
+        if s.permission == .denied { return "Musicamp isn't allowed to control Music. Click here to allow it." }
         guard let t = s.track else { return "Musicamp - nothing playing" }
         let number = music.playlist.persistentIDs.firstIndex(of: t.persistentID).map { "\($0 + 1). " } ?? ""
         let artist = t.artist.isEmpty ? "" : "\(t.artist) - "
@@ -414,7 +415,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func isGlyphable(_ text: String) -> Bool { text.allSatisfy(Glyphs.supports) }
 
-    /// Titles text.bmp can't spell (CJK, emoji...) are drawn with a system font in the skin's text colours. Text too long
+    /// Titles text.bmp can't spell (CJK, emoji...) are drawn with a system font in the skin's text colors. Text too long
     /// for the rect scrolls with the marquee, unless `scrolls` is false.
     func drawSystemMarquee(_ c: Canvas, text: String, in rect: CGRect, scrolls: Bool = true) {
         if textColors?.0 !== skin { textColors = (skin, sampleTextColors().0, sampleTextColors().1) }
@@ -621,7 +622,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func hideWindows() {
         guard !settings.pinned else {
-            flash("Pinned - unpin to hide", seconds: 1.5)
+            flash("Pinned. Unpin to hide.", seconds: 1.5)
             return
         }
         NSApp.hide(nil)
@@ -638,17 +639,20 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if let link { attributes[.link] = URL(string: link) }
             credits.append(NSAttributedString(string: text, attributes: attributes))
         }
-        add("Winamp skins for the Apple Music app.\n\nInspired by ")
+        add("Winamp skins for the Apple Music app.\n\nInspired by Niv Herzberg's ")
         add("Spotamp", link: "https://spotamp.app")
         add(". Skins come from the ")
         add("Winamp Skin Museum", link: "https://skins.webamp.org")
-        add(" by Jordan Eldredge, and sprite layouts follow ")
+        add(" and sprite layouts follow ")
         add("Webamp", link: "https://github.com/captbaritone/webamp")
-        add(" (MIT). Each skin belongs to its artist; the base skin is Nullsoft's Winamp 2.91.\n\nNot affiliated with Apple, Winamp, Spotify or Spotamp.\n\n")
+        add(" (MIT), both by Jordan Eldredge. Skins are their artists' work. The base skin is Nullsoft's Winamp 2.91 skin.\n\n")
+        add("Not affiliated with Apple, Winamp, Spotify, Spotamp, Webamp or the Winamp Skin Museum.\n\n")
+        add("Licenses", link: "https://github.com/sparshb4tra/musicamp/blob/main/THIRD_PARTY_NOTICES.md")
+        add("  ·  ")
         add("github.com/sparshb4tra/musicamp", link: "https://github.com/sparshb4tra/musicamp")
-        let centred = NSMutableParagraphStyle()
-        centred.alignment = .center
-        credits.addAttribute(.paragraphStyle, value: centred, range: NSRange(location: 0, length: credits.length))
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 
@@ -714,6 +718,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if s.md5 == SkinCatalog.baseMD5 { applySkin(at: nil); return }
         skinRequest += 1
         let request = skinRequest
+        pendingMuseumSkin = (request, s.md5)
         flash("Loading \(s.name)...", seconds: 15)
         do {
             var url = try await SkinMuseum.download(s, sparing: skinsInUse)
@@ -730,6 +735,9 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if request == skinRequest { flash("Couldn't download \(s.name)", seconds: 3) }
         }
     }
+
+    /// The museum skin the latest pick is downloading, so Next / Previous carry on from it before it shows.
+    private var pendingMuseumSkin: (request: Int, md5: String)?
 
     /// Museum downloads that pruning must keep: the skin on screen and the next random one.
     private var skinsInUse: [URL] { [settings.skinPath.map { URL(fileURLWithPath: $0) }, upcomingReady?.0].compactMap { $0 } }
@@ -761,30 +769,64 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if importSkin(at: URL(fileURLWithPath: path)) { flash("Added to My Skins", seconds: 2) }
     }
 
-    private enum SkinChoice { case base, local(URL), museum(MuseumSkin) }
-
-    /// Base skin, then My Skins, then the museum's top picks not already in My Skins: the order Next / Previous walk.
-    private var skinChoices: [SkinChoice] {
-        let local = librarySkins
-        let mine = Set(local.compactMap { catalog.md5(ofLocal: $0) })
-        let museum = catalog.top.filter { $0.md5 != SkinCatalog.baseMD5 && !mine.contains($0.md5) }
-        return [.base] + local.map(SkinChoice.local) + museum.map(SkinChoice.museum)
-    }
-
-    func cycleSkin(_ direction: Int) {
-        let choices = skinChoices, md5 = currentSkinMD5
-        let current = choices.firstIndex { choice in
-            switch choice {
-            case .base: return settings.skinPath == nil
-            case .local(let url): return settings.skinPath == url.path
-            case .museum(let s): return s.md5 == md5
+    private enum SkinChoice {
+        case base, local(URL, md5: String?), museum(MuseumSkin)
+        var md5: String? {
+            switch self {
+            case .base: SkinCatalog.baseMD5
+            case .local(_, let md5): md5
+            case .museum(let s): s.md5
             }
         }
-        // From a skin outside the list, Next starts at its beginning and Previous at its end.
-        let next = current.map { ($0 + direction + choices.count) % choices.count } ?? (direction > 0 ? 0 : choices.count - 1)
-        switch choices[next] {
+    }
+
+    /// Base skin, then My Skins, then the museum's top picks not already in My Skins.
+    private var skinChoices: [SkinChoice] {
+        let local = librarySkins.map { ($0, catalog.md5(ofLocal: $0)) }
+        let mine = Set(local.compactMap(\.1))
+        let museum = catalog.top.filter { $0.md5 != SkinCatalog.baseMD5 && !mine.contains($0.md5) }
+        return [.base] + local.map { SkinChoice.local($0, md5: $1) } + museum.map(SkinChoice.museum)
+    }
+
+    /// Next / Previous Skin walk the skin choices, then every other skin in the bundled museum list in the museum's
+    /// order (NSFW-flagged ones only when shown), then wrap around.
+    func cycleSkin(_ direction: Int) {
+        let head = skinChoices, index = MuseumIndex.bundled
+        let pending = pendingMuseumSkin.flatMap { $0.request == skinRequest ? $0.md5 : nil }
+        let md5 = pending ?? currentSkinMD5
+        let byPath = head.firstIndex { choice in
+            switch choice {
+            case .base: settings.skinPath == nil
+            case .local(let url, _): settings.skinPath == url.path
+            case .museum: false
+            }
+        }
+        let position = (pending == nil ? byPath : nil) ?? head.firstIndex { $0.md5 == md5 }
+
+        let inHead = Set(head.compactMap(\.md5)), nsfw = settings.showNSFWSkins
+        let lastRank = (index?.rankCount ?? 0) - 1
+        /// The first skin in the museum list from `rank` on, stepping by `step`, that the choices don't already hold.
+        func listed(from rank: Int, step: Int) -> SkinChoice? {
+            guard let index else { return nil }
+            for r in stride(from: rank, through: step > 0 ? lastRank : 0, by: step) {
+                if let e = index.entry(rank: r), nsfw || !e.nsfw, !inHead.contains(e.md5) { return .museum(e.skin) }
+            }
+            return nil
+        }
+        let target: SkinChoice?
+        if let i = position, head.indices.contains(i + direction) {
+            target = head[i + direction]
+        } else if position != nil {
+            target = direction > 0 ? listed(from: 0, step: 1) : listed(from: lastRank, step: -1)
+        } else if let rank = md5.flatMap({ index?.rank(of: $0) }) {
+            target = listed(from: rank + direction, step: direction)
+        } else {
+            // From a skin in neither list, Next starts at the beginning and Previous at the end.
+            target = direction > 0 ? nil : listed(from: lastRank, step: -1)
+        }
+        switch target ?? (direction > 0 ? head[0] : head[head.count - 1]) {
         case .base: applySkin(at: nil)
-        case .local(let url): applySkin(at: url)
+        case .local(let url, _): applySkin(at: url)
         case .museum(let s): Task { @MainActor in await loadMuseumSkin(s) }
         }
     }
@@ -885,7 +927,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(item("Random Skin", #selector(menuRandomSkin), key: "r"))
         menu.addItem(.separator())
         menu.addItem(submenu("Size", makeSizeMenu()))
-        menu.addItem(submenu("Visualiser", makeVisualizerMenu()))
+        menu.addItem(submenu("Visualizer", makeVisualizerMenu()))
         menu.addItem(.separator())
         menu.addItem(item("Equalizer", #selector(menuToggleEqualizer), state: settings.equalizerVisible))
         menu.addItem(item("Playlist", #selector(menuTogglePlaylist), state: settings.playlistVisible))
@@ -910,7 +952,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if catalog.top.isEmpty { catalog.refreshIfStale() } // A first launch offline: try again.
         let current = currentSkinMD5
         menu.addItem(item("Random Skin", #selector(menuRandomSkin), key: "r"))
-        menu.addItem(item(catalog.total > 0 ? "Browse All \(catalog.total.formatted()) Skins…" : "Browse All Skins…", #selector(menuBrowse), key: "b"))
+        menu.addItem(item("Browse Skins…", #selector(menuBrowse), key: "b"))
 
         menu.addItem(.sectionHeader(title: "My Skins"))
         let base = item("Base Skin (Winamp 2.91)", #selector(menuApplyLibrarySkin(_:)), state: settings.skinPath == nil)
@@ -937,6 +979,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if catalog.top.isEmpty { museum.addItem(NSMenuItem(title: "Loading the Skin Museum…", action: nil, keyEquivalent: "")) }
         menu.addItem(submenu("Skin Museum Top \(SkinCatalog.topCount)", museum))
+        if let index = MuseumIndex.bundled { menu.addItem(allSkinsItem(index, current: current)) }
         menu.addItem(.separator())
         menu.addItem(item("Next Skin", #selector(menuNextSkin), key: "]"))
         menu.addItem(item("Previous Skin", #selector(menuPreviousSkin), key: "["))
@@ -944,6 +987,41 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(item("Open Skin File…", #selector(openSkinFile(_:)), key: "o"))
         menu.addItem(item("Show My Skins in Finder", #selector(menuShowSkinsFolder)))
     }
+
+    /// Every skin in the bundled museum list, by first letter, in runs of up to 300 named after their first and last
+    /// skin. Each submenu is built when it opens.
+    private func allSkinsItem(_ index: MuseumIndex, current: String?) -> NSMenuItem {
+        let nsfw = settings.showNSFWSkins
+        let menu = NSMenu()
+        for group in index.groups {
+            let lines = nsfw ? group.lines : group.lines.filter { !index.isNSFW(line: $0) }
+            guard !lines.isEmpty else { continue }
+            menu.addItem(submenu(group.title, LazyMenu { [unowned self] letter in
+                let runs = (lines.count + 299) / 300
+                guard runs > 1 else { return addListedSkins(lines[...], from: index, to: letter, current: current) }
+                for r in 0..<runs {
+                    let run = lines[lines.count * r / runs ..< lines.count * (r + 1) / runs]
+                    let first = index.entry(line: Int(run.first!)).name, last = index.entry(line: Int(run.last!)).name
+                    letter.addItem(submenu("\(Self.clipped(first)) – \(Self.clipped(last))", LazyMenu { [unowned self] in
+                        addListedSkins(run, from: index, to: $0, current: current)
+                    }))
+                }
+            }))
+        }
+        let count = index.count - (nsfw ? 0 : index.nsfwCount)
+        return submenu("All \(count.formatted()) Skins", menu)
+    }
+
+    private func addListedSkins(_ lines: ArraySlice<Int32>, from index: MuseumIndex, to menu: NSMenu, current: String?) {
+        for line in lines {
+            let e = index.entry(line: Int(line))
+            let i = item(e.name, #selector(menuApplyListedSkin(_:)), state: e.md5 == current)
+            i.tag = Int(line)
+            menu.addItem(i)
+        }
+    }
+
+    private static func clipped(_ name: String) -> String { name.count > 24 ? name.prefix(23) + "…" : name }
 
     private func skinItem(_ url: URL, md5: String?) -> NSMenuItem {
         let i = item(SkinCatalog.displayName(url.lastPathComponent), #selector(menuApplyLibrarySkin(_:)), state: settings.skinPath == url.path)
@@ -967,7 +1045,7 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func makeVisualizerMenu() -> NSMenu {
         let menu = NSMenu()
-        for (title, mode) in [("Spectrum Analyser", Settings.VisMode.spectrum), ("Oscilloscope", .oscilloscope), ("Off", .off)] {
+        for (title, mode) in [("Spectrum Analyzer", Settings.VisMode.spectrum), ("Oscilloscope", .oscilloscope), ("Off", .off)] {
             let i = item(title, #selector(menuVisMode(_:)), state: settings.visMode == mode)
             i.tag = mode.rawValue
             menu.addItem(i)
@@ -1067,6 +1145,10 @@ final class AppModel: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func menuApplyLibrarySkin(_ sender: NSMenuItem) { applySkin(at: sender.representedObject as? URL) }
     @objc private func menuApplyMuseumSkin(_ sender: NSMenuItem) {
         guard let s = sender.representedObject as? MuseumSkin else { return }
+        Task { @MainActor in await loadMuseumSkin(s) }
+    }
+    @objc private func menuApplyListedSkin(_ sender: NSMenuItem) {
+        guard let s = MuseumIndex.bundled?.entry(line: sender.tag).skin else { return }
         Task { @MainActor in await loadMuseumSkin(s) }
     }
     @objc private func menuNextSkin() { cycleSkin(1) }

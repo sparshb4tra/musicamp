@@ -74,7 +74,7 @@ struct SkinBrowserView: View {
             HStack(spacing: 10) {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(total > 0 ? "Search \(total.formatted()) skins" : "Search the Skin Museum", text: $model.query)
+                    TextField(total > 0 ? "Search the Winamp Skin Museum's \(total.formatted()) skins" : "Search the Winamp Skin Museum", text: $model.query)
                         .textFieldStyle(.plain)
                         .font(.system(size: 14))
                     if model.loading { ProgressView().controlSize(.small) }
@@ -82,7 +82,7 @@ struct SkinBrowserView: View {
                 .padding(8)
                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
                 Button(action: random) { Label("Random", systemImage: "shuffle") }
-                    .help("Switch to a random skin from the whole museum (⌘R)")
+                    .help("Switch to a random skin from the museum (⌘R)")
                 Toggle("NSFW", isOn: $model.showNSFW)
                     .toggleStyle(.checkbox)
                     .help("Include the skins the museum flags as not safe for work")
@@ -107,7 +107,7 @@ struct SkinBrowserView: View {
                                 Button("Add to My Skins") { Task { await model.use(skin, keep) } }
                                 Button("Open in the Skin Museum") {
                                     let name = skin.filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? skin.filename
-                                    if let url = URL(string: "https://skins.webamp.org/skin/\(skin.md5)/\(name)/") { NSWorkspace.shared.open(url) }
+                                    if let url = URL(string: "https://skins.webamp.org/skin/\(skin.md5)/\(name)") { NSWorkspace.shared.open(url) }
                                 }
                             }
                             .onAppear { model.cellAppeared(skin) }
@@ -189,8 +189,7 @@ final class SkinBrowserController {
         model = MuseumModel(showNSFW: app.settings.showNSFWSkins)
         window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 640), styleMask: [.titled, .closable, .resizable, .miniaturizable],
                                backing: .buffered, defer: false)
-        window.title = "Winamp Skin Museum"
-        if app.catalog.total > 0 { window.subtitle = "\(app.catalog.total.formatted()) skins" }
+        window.title = "Browse Skins"
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: SkinBrowserView(
             model: model,

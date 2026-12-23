@@ -75,7 +75,7 @@ final class SkinView: NSView {
     }
 }
 
-/// Behaviour shared by the main, equalizer and playlist windows.
+/// Behavior shared by the main, equalizer and playlist windows.
 class WinampWindow: NSObject, NSWindowDelegate {
     unowned let app: AppModel
     let window: SkinPanel
@@ -110,7 +110,7 @@ class WinampWindow: NSObject, NSWindowDelegate {
         window.contentView = view
         window.isOpaque = false
         window.backgroundColor = .clear
-        // Canvases are sRGB. With the window in sRGB too, the window server colour-matches it to the display on the GPU,
+        // Canvases are sRGB. With the window in sRGB too, the window server color-matches it to the display on the GPU,
         // instead of Core Animation converting every redraw on the CPU.
         window.colorSpace = .sRGB
         window.hasShadow = false
@@ -194,7 +194,7 @@ class WinampWindow: NSObject, NSWindowDelegate {
         }
         guard let control = controls().last(where: { $0.rect.contains(p) }) else {
             if app.settings.pinned {
-                app.flash("Pinned - unpin to move", seconds: 1.5)
+                app.flash("Pinned. Unpin to move.", seconds: 1.5)
                 return
             }
             isMovingWindow = true

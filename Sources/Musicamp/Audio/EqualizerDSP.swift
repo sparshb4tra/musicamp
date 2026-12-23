@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Winamp's equalizer, applied to Music's audio: preamp, ten peaking bands at Winamp's centre frequencies
+/// Winamp's equalizer, applied to Music's audio: preamp, ten peaking bands at Winamp's center frequencies
 /// (so the labels printed on every skin are true) and balance.
 ///
 /// The main thread sets parameters; the audio thread picks them up at the start of each buffer and glides
@@ -80,7 +80,7 @@ final class EqualizerDSP {
     }
 
     /// Processes one buffer. Input and output are separate; strides are in samples, so both interleaved and
-    /// planar layouts work. `mono` (optional) receives (L + R) / 2 of the output for the visualiser.
+    /// planar layouts work. `mono` (optional) receives (L + R) / 2 of the output for the visualizer.
     func process(frames: Int,
                  inL: UnsafePointer<Float>, inLStride: Int, inR: UnsafePointer<Float>, inRStride: Int,
                  outL: UnsafeMutablePointer<Float>, outLStride: Int, outR: UnsafeMutablePointer<Float>, outRStride: Int,

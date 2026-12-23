@@ -3,7 +3,7 @@ import AudioToolbox
 import CoreAudio
 import os
 
-/// Mono samples for the visualiser, newest last. Written on the audio thread, read on the main thread.
+/// Mono samples for the visualizer, newest last. Written on the audio thread, read on the main thread.
 final class SampleRing {
     private var buffer: [Float]
     private var write = 0
@@ -41,7 +41,7 @@ final class SampleRing {
     }
 }
 
-/// Music's audio, through Musicamp. A Core Audio process tap on the Music app (macOS 14.2+) feeds the visualiser.
+/// Music's audio, through Musicamp. A Core Audio process tap on the Music app (macOS 14.2+) feeds the visualizer.
 /// While the equalizer or balance is in use, the tap also mutes Music's own output and Musicamp plays the processed
 /// signal on the same output device instead. Nothing is recorded, and if Musicamp quits or crashes macOS drops the
 /// tap and Music plays exactly as before.

@@ -39,6 +39,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Musicamp"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$CACHE/base-2.91.wsz" "$CACHE/AppIcon.icns" "$APP/Contents/Resources/"
+cp Resources/museum-skins.tsv LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 
 # The first Apple Development or Developer ID identity, by its SHA-1 so two certificates with the same name
 # (after a renewal) can't make it ambiguous.

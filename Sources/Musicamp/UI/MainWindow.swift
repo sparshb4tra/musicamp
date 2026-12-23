@@ -33,7 +33,7 @@ final class MainWindow: WinampWindow {
         redrawVisualizer()
     }
 
-    /// The visualiser animates on its own small layer, so the rest of the window only redraws when something on it changes.
+    /// The visualizer animates on its own small layer, so the rest of the window only redraws when something on it changes.
     func redrawVisualizer() {
         let show = !app.settings.shade && app.settings.visMode != .off
         CATransaction.begin()

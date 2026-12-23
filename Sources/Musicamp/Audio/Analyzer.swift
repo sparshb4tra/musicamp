@@ -1,7 +1,7 @@
 import Accelerate
 import Foundation
 
-/// Turns the newest samples into Winamp's main-window visualiser data: 19 spectrum bars (0-16 rows, with falling peaks)
+/// Turns the newest samples into Winamp's main-window visualizer data: 19 spectrum bars (0-16 rows, with falling peaks)
 /// and a 76-point oscilloscope (rows 0-15).
 final class Analyzer {
     static let barCount = 19
@@ -94,7 +94,7 @@ final class Analyzer {
                 let db = 20 * log10(m / norm + 1e-9) + bandTilt[b]
                 target[b] = max(0, min(16, (db + 62) / 52 * 16))
             }
-            // Oscilloscope: the newest ~12 ms, centred on row 8.
+            // Oscilloscope: the newest ~12 ms, centered on row 8.
             let span = min(n, Int(sampleRate * 0.012))
             let start = n - span
             for x in 0..<Self.scopeWidth {

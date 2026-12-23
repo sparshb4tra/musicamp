@@ -1,6 +1,7 @@
 # Third-party notices
 
-Musicamp's own code is MIT licensed (see [LICENSE](LICENSE)). This file covers what comes from elsewhere.
+Musicamp's own code is MIT licensed (see [LICENSE](LICENSE)). This file covers what comes from elsewhere. Both files
+ship inside Musicamp.app, in `Contents/Resources`.
 
 ## Webamp
 
@@ -34,17 +35,26 @@ SOFTWARE.
 
 ## Winamp 2.91 base skin
 
-`base-2.91.wsz`, Nullsoft's default skin for Winamp 2.91, is Musicamp's default skin and fills in any bitmap
-another skin leaves out, as Winamp does. It isn't in this repository: `scripts/build-app.sh` downloads it from
-the Winamp Skin Museum, checks its MD5 and bundles it in the app.
+`base-2.91.wsz` is Nullsoft's default skin from Winamp 2.91. Nullsoft made it. It isn't Musicamp's work, and
+Musicamp's MIT license doesn't cover it. Musicamp uses it as its default skin and to fill in any bitmap another
+skin leaves out, as Winamp did.
+
+It isn't in this repository. `scripts/build-app.sh` downloads it from the Winamp Skin Museum and checks its MD5
+(`5e4f10275dcb1fb211d4a8b4f1bda236`). Release builds include it unchanged inside Musicamp.app. If you hold the
+rights and want it removed, open an issue.
 
 ## Winamp Skin Museum
 
 Skin search, screenshots and downloads come from the public API of the
-[Winamp Skin Museum](https://skins.webamp.org), run by Jordan Eldredge. Each skin belongs to its artist.
-Musicamp downloads a skin when you pick it and ships none of them apart from the base skin.
+[Winamp Skin Museum](https://skins.webamp.org), run by Jordan Eldredge. Skins are their artists' work.
+Musicamp downloads a skin when you pick it, plus one in advance for Random Skin, and caches the museum's
+screenshots for the Skins menu. The app ships no skins except the base skin.
+
+`Resources/museum-skins.tsv`, the list behind All Skins, holds each skin's MD5, file name, NSFW flag and place
+in the museum's order, as the API returns them. `scripts/update-skin-list.swift` makes it.
 
 ## Trademarks
 
-Apple Music is a trademark of Apple Inc. Winamp is a trademark of its owner. Spotify is a trademark of
-Spotify AB. Musicamp isn't affiliated with or endorsed by any of them, or by Spotamp.
+Apple, Apple Music, AirPlay, Mac and macOS are trademarks of Apple Inc. Winamp and Nullsoft are trademarks of
+their owners. Spotify is a trademark of Spotify AB. Musicamp isn't affiliated with or endorsed by any of them, or
+by Spotamp, Webamp or the Winamp Skin Museum.
