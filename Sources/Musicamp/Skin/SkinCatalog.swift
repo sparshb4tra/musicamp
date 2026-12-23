@@ -221,8 +221,8 @@ final class SkinCatalog {
     /// "Winamp3_Classified_v5.5.wsz" -> "Winamp3 Classified v5.5". scripts/update-skin-list.swift sorts by the same name.
     static func displayName(_ filename: String) -> String {
         let lower = filename.lowercased()
-        let base = lower.hasSuffix(".wsz") || lower.hasSuffix(".zip") ? String(filename.dropLast(4)) : filename
-        let name = base.replacingOccurrences(of: "_", with: " ").trimmingCharacters(in: .whitespaces)
+        let base = [".wsz", ".zip", ".wal"].contains(where: lower.hasSuffix) ? String(filename.dropLast(4)) : filename
+        let name = base.replacingOccurrences(of: "_", with: " ").split(separator: " ").joined(separator: " ")
         return name.isEmpty ? filename : name
     }
 }
